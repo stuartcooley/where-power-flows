@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Where Power Flows</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a clear, calm physics bench demo — precise, a little wonder.
+   IDEA: a lab bench with a live two-wire household circuit under an oscilloscope.
+   PICTURE: the side-view circuit, with E arrows, B symbols and amber energy streaming outside the copper.
+   COLOUR and TYPE: white bench, copper wires; blue E, magenta B, amber energy. Space Grotesk + Inter.
+   LAYOUT: title, full-width circuit, then controls beside cross-section and scope, then readouts and notes. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1417);--ink:light-dark(#15191d,#e7ecef);--mute:light-dark(#5b646c,#9aa6ae);--rule:light-dark(#e3e7ea,#24303a);--panel:light-dark(#f4f6f7,#162027);--E:light-dark(#1d5fd6,#6ea6ff);--B:light-dark(#b3237a,#ff72b8);--S:light-dark(#d98300,#ffb733);--cu:light-dark(#b8662f,#d9854c);--acc:light-dark(#1d5fd6,#6ea6ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.2vw,44px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:600 clamp(28px,4.2vw,46px)/1.06 "Space Grotesk",Inter,sans-serif;margin:0 0 10px;text-wrap:balance;letter-spacing:-.01em}
+h2{font:600 22px/1.2 "Space Grotesk",Inter,sans-serif;margin:0 0 12px}
+.lede{max-width:70ch;color:var(--mute);margin:0}
+.fig{position:relative;height:clamp(300px,44vw,500px);border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);background:var(--panel)}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.viewseg{position:absolute;top:10px;right:10px;z-index:2;display:flex;background:var(--bg);border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+.viewseg button{min-height:40px;padding:0 14px;border:0;background:transparent;color:var(--ink);font:500 14px Inter,sans-serif;cursor:pointer}
+.viewseg button+button{border-left:1px solid var(--rule)}.viewseg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px;color:var(--mute);margin-top:12px}
+.legend b{font-weight:600}.kE{color:var(--E)}.kB{color:var(--B)}.kS{color:var(--S)}.kC{color:var(--cu)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,3vw,40px)}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.seg{display:flex;border:1px solid var(--rule);border-radius:10px;overflow:hidden;margin-bottom:14px}
+.seg button{flex:1;min-height:44px;border:0;background:transparent;color:var(--ink);font:500 15px Inter,sans-serif;cursor:pointer}
+.seg button+button{border-left:1px solid var(--rule)}
+.seg button[aria-pressed=true]{background:var(--acc);color:var(--bg)}
+.ctl{display:block;margin:10px 0 4px}
+.ctl .row{display:flex;justify-content:space-between;gap:10px;font-size:15px}
+.ctl output{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.ctl small{display:block;color:var(--mute);font-size:13px;line-height:1.35}
+input[type=range]{width:100%;height:32px;accent-color:var(--acc)}
+select{font:16px Inter,sans-serif;min-height:40px;padding:4px 8px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink)}
+.pre{display:flex;gap:6px;flex-wrap:wrap}
+.btn{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);font:500 14px Inter,sans-serif;cursor:pointer}
+.btn.main{background:var(--ink);color:var(--bg);border-color:var(--ink);min-height:44px;padding:0 20px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.toggles{display:flex;flex-wrap:wrap;gap:6px 16px;margin:12px 0;font-size:15px}
+.toggles label{display:flex;align-items:center;gap:6px;min-height:36px;cursor:pointer}
+.toggles input{width:18px;height:18px;accent-color:var(--acc)}
+.panes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media(max-width:520px){.panes{grid-template-columns:minmax(0,1fr)}}
+.pane{position:relative;height:280px;background:var(--panel);border-radius:10px}
+.pane>canvas{position:absolute;inset:0;width:100%;height:100%}
+.cap{font-size:13px;color:var(--mute);margin:6px 0 0;line-height:1.4}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 28px;margin:18px 0 0}
+dl div{border-top:1px solid var(--rule);padding:9px 0}
+dt{font-size:13px;color:var(--mute)}dd{margin:0;font:600 19px/1.3 "Space Grotesk",Inter,sans-serif;font-variant-numeric:tabular-nums}
+dd small{display:block;font:400 13px Inter,sans-serif;color:var(--mute)}
+.warn{color:#d23a1d}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px 32px}
+.notes p{margin:4px 0 0;font-size:15px;color:var(--mute)}.notes h3{margin:0;font:600 17px/1.3 "Space Grotesk",Inter,sans-serif}
+.foot{font-size:13px;color:var(--mute);border-top:1px solid var(--rule);padding-top:14px;margin-top:26px}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Power doesn't travel inside the wire. It travels in the fields around it.</h1>
+<p class="lede">A household two-wire circuit: source on the left, load on the right. The electric field (between the wires) and the magnetic field (around them) together carry the energy, called the Poynting flow <b>S = E × B / μ₀</b>. The electrons in the copper barely move.</p>
+</div></header>
+
+<div class="fig"><div class="viewseg" role="group" aria-label="View"><button data-view="side" aria-pressed="true">Side</button><button data-view="axo" aria-pressed="false">Axonometric</button></div><canvas id="side" aria-label="Animated side view of a two-wire circuit showing electric field, magnetic field, energy flow and electrons"></canvas></div>
+<div class="band" style="padding-top:12px;padding-bottom:0"><div class="wrap legend">
+<span><b class="kE">↓ E</b> electric field, from + toward −</span>
+<span><b class="kB">⊗ ⊙ B</b> magnetic field into / out of the screen</span>
+<span><b class="kS">● S</b> energy flow, its speed and brightness follow instantaneous power</span>
+<span><b class="kC">• electrons</b> drift, hugely sped up</span>
+</div></div>
+
+<section class="band"><div class="wrap grid">
+<div>
+<h2>Controls</h2>
+<div class="seg" role="group" aria-label="Supply type">
+<button data-m="dc" aria-pressed="false">DC</button><button data-m="ac" aria-pressed="true">AC 60 Hz</button><button data-m="pulse" aria-pressed="false">Pulse</button>
+</div>
+<label class="ctl"><span class="row"><span id="vLab">Voltage (RMS)</span><output id="oV"></output></span><input type="range" id="V" min="0" max="240" step="1" value="120"></label>
+<div class="pre"><button class="btn" data-v="12">12 V</button><button class="btn" data-v="48">48 V</button><button class="btn" data-v="120">120 V</button><button class="btn" data-v="240">240 V</button></div>
+<label class="ctl"><span class="row"><span id="rLab">Load resistance R</span><output id="oR"></output></span><input type="range" id="R" min="0" max="1000" step="1"><small>From 1 Ω (a near-short) to 1 kΩ (a small appliance on standby). A 1500 W heater on 120 V is about 9.6 Ω.</small></label>
+<label class="ctl"><span class="row"><span>Current I</span><output id="oI"></output></span><input type="range" id="I" min="0" max="40" step="0.1"><small>Ohm's law links all three. Drag current and the load resistance adjusts to match.</small></label>
+<label class="ctl"><span class="row"><span>Load phase angle φ</span><output id="oP"></output></span><input type="range" id="P" min="-15" max="15" step="0.5" value="0" list="Pticks"><datalist id="Pticks"><option value="-15"></option><option value="0"></option><option value="15"></option></datalist><small>Left of center is leading (capacitive), right is lagging (inductive, like motors), and 0° is a heater or bulb. ±15° covers power factor 0.966 to 1. Away from 0°, energy flows back toward the source for part of each cycle. Applies to AC only.</small></label>
+<label style="display:flex;gap:8px;align-items:center;font-size:14px;min-height:36px;cursor:pointer"><input type="checkbox" id="Pw" style="width:18px;height:18px;accent-color:var(--acc)"> Extend the range to ±80° (lightly loaded motors, capacitor banks)</label>
+<div class="two">
+<label class="ctl"><span class="row"><span>Wire gauge</span></span><select id="g"><option value="14">14 AWG (15 A)</option><option value="12" selected>12 AWG (20 A)</option><option value="10">10 AWG (30 A)</option></select></label>
+<label class="ctl"><span class="row"><span>Run length</span><output id="oL"></output></span><input type="range" id="L" min="1" max="50" step="1" value="15"></label>
+</div>
+<label class="ctl"><span class="row"><span>Playback speed</span><output id="oS"></output></span><input type="range" id="sp" min="0.1" max="2" step="0.05" value="1"></label>
+<div class="toggles">
+<label><input type="checkbox" id="tE" checked> E field</label>
+<label><input type="checkbox" id="tB" checked> B field</label>
+<label><input type="checkbox" id="tS" checked> Energy flow</label>
+<label><input type="checkbox" id="te" checked> Electrons</label>
+</div>
+<button class="btn main" id="play">Pause</button>
+</div>
+
+<div>
+<h2>Looking down the cable, and the scope</h2>
+<div class="panes">
+<div><div class="pane"><canvas id="xs" aria-label="Cross-section of the two conductors with field lines"></canvas></div>
+<p class="cap">Cross-section seen from the source. <span class="kE">E lines</span> arc from the hot wire to the neutral wire. <span class="kB">B lines</span> circle each wire. Where they cross at right angles, <span class="kS">S</span> points into the screen, toward the load.</p></div>
+<div><div class="pane"><canvas id="sc" aria-label="Oscilloscope traces of voltage, current and power"></canvas></div>
+<p class="cap">Midpoint of the line: <span class="kE">voltage</span>, <span class="kB">current</span>, <span class="kS">power</span>. On AC with a resistive load, E and B reverse together, so power never goes negative.</p></div>
+</div>
+<dl id="ro"></dl>
+</div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Rendered in 3D with Blender</h2>
+<div style="display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(16px,3vw,36px);align-items:start" class="blendgrid">
+<div>
+<div class="seg" role="group" aria-label="Rendered clip" id="clipSeg" style="margin-bottom:10px"><button data-clip="ac" aria-pressed="true">Resistive load, φ = 0°</button><button data-clip="ind" aria-pressed="false">Inductive load, φ = 45°</button></div>
+<video id="clipVid" src="media/power-flow-ac.mp4" poster="media/power-flow-ac-poster.jpg" autoplay muted loop playsinline controls style="width:100%;height:auto;border-radius:10px;background:#05070a;display:block" aria-label="Blender render of AC power flowing from source to load"></video>
+</div>
+<div>
+<p id="clipNote" style="margin:0 0 10px;padding:10px 12px;border-left:3px solid var(--S);background:var(--panel);border-radius:0 8px 8px 0">Resistive load: voltage and current rise and fall together, so the energy always flows toward the load.</p>
+<p style="margin:0 0 10px">This is the same AC circuit at 120 V and 12.5 A, ray-traced in Blender over two slowed cycles. The <span class="kB">magenta rings</span> are the magnetic field around each conductor, and the <span class="kE">blue arcs</span> are the electric field from hot to neutral. Their arrowheads reverse every half-cycle. The <span class="kS">amber streaks</span> are the energy, S = E × B / μ₀. With a resistive load it always moves toward the load, surging twice per cycle. The resistor glows with its I²R heating.</p>
+<p class="cap" style="margin:0">The scene comes from a Python script that runs in Blender, which is free. You can change the mode (AC, DC or pulse), voltage, current and phase angle, then render your own clips. The video is not to scale: time is slowed and field brightness is normalized.</p>
+</div>
+</div>
+<style>@media(max-width:760px){.blendgrid{grid-template-columns:minmax(0,1fr)!important}}</style>
+<script>{const C={ac:['media/power-flow-ac.mp4','media/power-flow-ac-poster.jpg','Resistive load: voltage and current rise and fall together, so the energy always flows toward the load.'],ind:['media/power-flow-inductive45.mp4','media/power-flow-inductive45-poster.jpg','Inductive load at 45° (PF 0.71), exaggerated so the effect is easy to see. The magenta rings (current) peak after the blue arcs (voltage). For a moment twice per cycle, E and B point opposite ways, so the amber streaks reverse and flow back to the source while the load’s heating dips. At ±15° the same thing happens, but the back-flow is only about 2% of peak power.']};const v=document.getElementById('clipVid'),n=document.getElementById('clipNote'),bs=document.querySelectorAll('[data-clip]');bs.forEach(b=>b.addEventListener('click',()=>{const c=C[b.dataset.clip];v.poster=c[1];v.src=c[0];n.textContent=c[2];bs.forEach(o=>o.setAttribute('aria-pressed',o===b));const p=v.play();p&&p.catch(()=>{})}))}</script>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>What you're seeing</h2>
+<div class="notes">
+<div><h3>Energy flows through the space outside the copper</h3><p>The voltage between the wires creates E, and the current creates B circling each wire. Their cross product points along the cable. Most of the power travels in the insulation and the air between and around the conductors.</p></div>
+<div><h3>The wires are guides, not pipes</h3><p>The copper's resistance creates a tiny E field along the wire, so S tilts very slightly into the metal. That small inward share is the I²R heating of the wire. The readout shows how small the tilt really is.</p></div>
+<div><h3>Electrons are slow, the signal is fast</h3><p>Electrons drift at fractions of a millimetre per second. On AC they just jiggle a few micrometres. Flip a switch, though, and the field front (the Pulse mode) races down the cable at about two-thirds the speed of light.</p></div>
+<div><h3>Why AC still delivers power</h3><p>Each half-cycle reverses both E and B, so their cross product keeps pointing toward the load. Power pulses at 120 Hz but stays one-way, unless the load is reactive (move φ away from 0°). Then some energy sloshes back each cycle.</p></div>
+</div>
+<p class="foot">These are simplified models, not to scale. The side view exaggerates electron motion and the inward tilt of S, and slows time down: AC plays 120× slower, and a pulse plays roughly ten million times slower. The figures assume copper at 20 °C, conductors about 1.6 mm apart inside NM cable, and a cable velocity factor of about 0.66.</p>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const G={14:{A:2.08e-6,d:1.628e-3,brk:15,px:9},12:{A:3.31e-6,d:2.053e-3,brk:20,px:11},10:{A:5.26e-6,d:2.588e-3,brk:30,px:13}};
+const RHO=1.72e-8,NE=8.49e28,QE=1.602e-19,MU=4e-7*Math.PI,EPS=8.854e-12,VF=0.66,C=2.998e8;
+const S={mode:'ac',V:120,R:9.6,phi:0,g:12,L:15,spd:1,run:true,t:0,view:'side',show:{E:1,B:1,S:1,e:1}};
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(reduce)S.run=false;
+const PL={bg:'#f4f6f7',ink:'#15191d',mute:'#5b646c',E:'#1d5fd6',B:'#b3237a',S:'#d98300',cu:'#b8662f',cuHi:'#e0a070',el:'#1b3a8a',hot:'#ff5a1f',box:'#ffffff',grid:'#dde2e6'};
+const PD={bg:'#162027',ink:'#e7ecef',mute:'#9aa6ae',E:'#6ea6ff',B:'#ff72b8',S:'#ffb733',cu:'#c9783f',cuHi:'#f0b07e',el:'#cfe0ff',hot:'#ff6a2a',box:'#0f1417',grid:'#26323b'};
+const pal=()=>{const a=document.documentElement.dataset.theme;const d=a==='dark'||(a!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);return d?PD:PL};
+let D={};
+function calc(){
+  const g=G[S.g],Rw=RHO*2*S.L/g.A,I=S.V/(S.R+Rw),ac=S.mode==='ac',cos=ac?Math.cos(S.phi*Math.PI/180):1;
+  const r=g.d/2,Dc=g.d+1.6e-3,lam=Math.PI*EPS/Math.acosh(Dc/(2*r));
+  const Emid=2*lam*S.V/(Math.PI*EPS*Dc);
+  const Ecu=I*RHO/g.A;
+  D={Rw,I,Pl:I*I*S.R*cos,Pw:I*I*Rw,vd:I/(NE*QE*g.A),B:MU*I/(2*Math.PI*r)*(ac?Math.SQRT2:1),Ecu,Emid:Emid*(ac?Math.SQRT2:1),
+     tilt:Math.atan(Ecu/Emid)*180/Math.PI,tx:S.L/(VF*C),brk:g.brk,amp:I*Math.SQRT2/(NE*QE*g.A)/(2*Math.PI*60)};
+}
+function si(x,u){if(!isFinite(x))return '—';if(x===0)return '0 '+u;const P=[['G',1e9],['M',1e6],['k',1e3],['',1],['m',1e-3],['µ',1e-6],['n',1e-9],['p',1e-12]];
+  for(const[p,v]of P)if(Math.abs(x)>=v*0.9995)return (+(x/v).toPrecision(3)).toLocaleString()+' '+p+u;return x.toExponential(2)+' '+u}
+const rFromS=s=>Math.pow(10,s/1000*3),sFromR=r=>Math.log10(r)/3*1000;
+function sync(src){
+  if(src==='I'){const I=+$('I').value;if(I>0&&S.V>0)S.R=Math.min(1000,Math.max(1,S.V/I-RHO*2*S.L/G[S.g].A))}
+  calc();
+  const ac=S.mode==='ac';
+  $('vLab').textContent=ac?'Voltage (RMS)':S.mode==='pulse'?'Pulse height':'Voltage';
+  $('rLab').textContent=ac&&S.phi!==0?'Load impedance |Z|':'Load resistance R';
+  $('oV').textContent=S.V+' V';$('oR').textContent=si(S.R,'Ω');$('oI').textContent=D.I.toFixed(2)+' A';
+  $('oP').textContent=S.phi===0?'0° (PF 1.000)':`${Math.abs(S.phi)}° ${S.phi>0?'lagging':'leading'} (PF ${Math.cos(S.phi*Math.PI/180).toFixed(3)})`;$('oL').textContent=S.L+' m';$('oS').textContent=S.spd.toFixed(2)+'×';
+  $('P').disabled=!ac;
+  if(src!=='I')$('I').value=Math.min(40,D.I);
+  if(src!=='R')$('R').value=sFromR(S.R);
+  const over=D.I>D.brk;
+  const rows=[
+    ['Current'+(ac?' (RMS)':''),`<span class="${over?'warn':''}">${D.I.toFixed(2)} A</span>`,over?`Over the ${D.brk} A breaker for this gauge, so it would trip`:`Within the ${D.brk} A breaker rating`],
+    ['Power delivered to load',si(D.Pl,'W'),ac&&S.phi!==0?`Power factor ${Math.cos(S.phi*Math.PI/180).toFixed(3)}, ${S.phi>0?'lagging (inductive)':'leading (capacitive)'}`:'Heat, light or work'],
+    ['Lost heating the wires',si(D.Pw,'W'),`Round-trip wire resistance ${si(D.Rw,'Ω')}`],
+    ['Electron drift speed',(D.vd*1000).toPrecision(3)+' mm/s',ac?`On AC they jiggle about ±${si(D.amp,'m')}`:`About ${si(S.L/Math.max(D.vd,1e-12)/3600,'h')} to drift ${S.L} m`],
+    ['Signal speed in cable','≈ 198,000 km/s',`Crosses ${S.L} m in ${si(D.tx,'s')}`],
+    ['E between conductors','≈ '+si(D.Emid,'V/m'),ac?'Peak, at the gap midpoint':'At the gap midpoint'],
+    ['E inside the copper',si(D.Ecu,'V/m'),`So S tilts into the wire by only ${D.tilt.toPrecision(2)}°`],
+    ['B at the wire surface',si(D.B,'T'),'Earth’s field is about 50 µT for comparison'],
+  ];
+  if(ac){const Q=S.V*D.I*Math.sin(S.phi*Math.PI/180);rows.splice(2,0,['Reactive power Q',si(Math.abs(Q),'var'),Q===0?'None: all the energy flows one way':Q>0?'Inductive: stored in the magnetic field, returned each cycle':'Capacitive: stored in the electric field, returned each cycle'])}
+  $('ro').innerHTML=rows.map(r=>`<div><dt>${r[0]}</dt><dd>${r[1]}<small>${r[2]}</small></dd></div>`).join('');
+}
+function local(u){
+  if(S.mode==='dc')return{v:1,i:1};
+  if(S.mode==='ac'){const th=Math.PI*S.t;return{v:Math.SQRT2*Math.sin(th),i:Math.SQRT2*Math.sin(th-S.phi*Math.PI/180)}}
+  const tau=(S.t%3.2)-u*1.6,on=tau>=0&&tau<0.7?1:0;return{v:on,i:on};
+}
+function heat(a){const ac=S.mode==='ac',r=(S.V/(ac?339:240))/Math.max(1e-6,D.I/(ac?42.4:30));return Math.min(1,a.aB*a.aB*r*Math.max(0,Math.cos(ac?S.phi*Math.PI/180:0)))}
+function amps(u){const l=local(u),ac=S.mode==='ac';
+  const aE=Math.max(-1.5,Math.min(1.5,l.v*S.V/(ac?339:240)));
+  const aB=Math.max(-1.5,Math.min(1.5,l.i*D.I/(ac?42.4:30)));
+  return{aE,aB,p:aE*aB,on:l.v!==0||l.i!==0}}
+// particles & electrons
+const parts=Array.from({length:110},(_,k)=>{const out=k%5===0;return{u:Math.random(),z:(Math.random()-.5)*(out?2:1.5),fy:out?(Math.random()<.5?-.12-Math.random()*.3:1.12+Math.random()*.3):.07+Math.random()*.86,out}});
+const els=[0,1].map(()=>Array.from({length:46},(_,k)=>({u:k/46+Math.random()*.01,j:Math.random()-.5})));
+let phE=0,phB=0;const buf=[];
+function ss(a,b,x){const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)}
+function step(dt){
+  S.t+=dt*S.spd;const dts=dt*S.spd;
+  for(const q of parts){const a=amps(q.u);
+    if(S.mode==='pulse')q.u+=dts/1.6;else q.u+=dts*0.32*a.p;
+    if(q.u>1)q.u-=1;
+    if(q.u<0)q.u=1}
+  els.forEach((arr,w)=>{for(const e of arr){const a=amps(e.u);e.u+=-(w?-1:1)*a.aB*0.05*dts;e.u=(e.u%1+1)%1}});
+  const m=amps(.5);phE+=m.aE*40*dts;phB+=m.aB*40*dts;
+  buf.push([m.aE,m.aB,m.p]);if(buf.length>420)buf.shift();
+}
+function fit(c){const r=devicePixelRatio||1,W=c.clientWidth,H=c.clientHeight;if(c.width!==Math.round(W*r)||c.height!==Math.round(H*r)){c.width=Math.round(W*r);c.height=Math.round(H*r)}const x=c.getContext('2d');x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,W,H);return[x,W,H]}
+function arrow(x,X,Y,dx,dy,col,al,h=6){const L=Math.hypot(dx,dy);if(L<1.5)return;x.globalAlpha=al;x.strokeStyle=x.fillStyle=col;x.lineWidth=2;
+  x.beginPath();x.moveTo(X,Y);x.lineTo(X+dx,Y+dy);x.stroke();const ux=dx/L,uy=dy/L,hh=Math.min(h,L*.6);
+  x.beginPath();x.moveTo(X+dx,Y+dy);x.lineTo(X+dx-ux*hh-uy*hh*.6,Y+dy-uy*hh+ux*hh*.6);x.lineTo(X+dx-ux*hh+uy*hh*.6,Y+dy-uy*hh-ux*hh*.6);x.fill();x.globalAlpha=1}
+function drawSide(){
+  const[x,W,H]=fit($('side')),P=pal();
+  const x0=Math.max(86,W*.1),x1=W-Math.max(74,W*.09),yT=H*.34,yB=H*.66,gap=yB-yT,tw=G[S.g].px,X=u=>x0+u*(x1-x0),Yf=f=>yT+f*gap;
+  const c0=x0+60,c1=x1-46,n=Math.max(3,Math.floor((c1-c0)/74)),st=(c1-c0)/n;
+  x.font='500 13px Inter,sans-serif';
+  // load glow
+  const pl=amps(1);const glow=heat(pl);
+  if(glow>0.01){const g=x.createRadialGradient(x1,(yT+yB)/2,4,x1,(yT+yB)/2,gap*.75);g.addColorStop(0,P.hot+'cc');g.addColorStop(1,P.hot+'00');x.globalAlpha=glow;x.fillStyle=g;x.fillRect(x1-gap,yT-gap*.3,gap*2,gap*1.6);x.globalAlpha=1}
+  // E field
+  if(S.show.E)for(let k=0;k<=n;k++){const cx=c0+k*st,u=(cx-x0)/(x1-x0),a=amps(u),al=Math.min(1,Math.abs(a.aE)*1.4);if(al<.02)continue;
+    const L=a.aE*gap*.17;for(const f of[.25,.5,.75])arrow(x,cx,Yf(f)-L/2,0,L,P.E,al);
+    const Lo=-a.aE*gap*.1;arrow(x,cx,Yf(-.24)-Lo/2,0,Lo,P.E,al*.6,5);arrow(x,cx,Yf(1.24)-Lo/2,0,Lo,P.E,al*.6,5)}
+  // B field
+  if(S.show.B)for(let k=0;k<n;k++){const cx=c0+(k+.5)*st,u=(cx-x0)/(x1-x0),a=amps(u),m=Math.abs(a.aB);if(m<.02)continue;
+    const r=3+5*Math.min(1.2,m);x.globalAlpha=Math.min(1,m*1.4);x.strokeStyle=x.fillStyle=P.B;x.lineWidth=1.6;
+    for(const f of[.37,.63,-.3,1.3]){const into=(f>0&&f<1)===(a.aB>0),cy=Yf(f),rr=f>0&&f<1?r:r*.75;
+      x.beginPath();x.arc(cx,cy,rr,0,7);x.stroke();
+      if(into){const d=rr*.6;x.beginPath();x.moveTo(cx-d,cy-d);x.lineTo(cx+d,cy+d);x.moveTo(cx+d,cy-d);x.lineTo(cx-d,cy+d);x.stroke()}
+      else{x.beginPath();x.arc(cx,cy,rr*.3,0,7);x.fill()}}
+    x.globalAlpha=1}
+  // energy flow
+  if(S.show.S){
+    for(const q of parts){const a=amps(q.u);let al=S.mode==='pulse'?(a.on?1:0):Math.min(1,Math.abs(a.p)*1.3);if(al<.02)continue;
+      let f=q.fy;if(!q.out){const s=Math.max(ss(.84,1,q.u),ss(.16,0,q.u));f=.5+(f-.5)*(1-s*.75)}
+      else al*=Math.min(1,(1-q.u)/.12,q.u/.08);
+      const px=X(q.u),py=Yf(f),dir=S.mode==='pulse'?1:Math.sign(a.p)||1,tail=8+10*Math.min(1,Math.abs(a.p));
+      x.globalAlpha=al*.45;x.strokeStyle=P.S;x.lineWidth=2;x.beginPath();x.moveTo(px-dir*tail,py);x.lineTo(px,py);x.stroke();
+      x.globalAlpha=al;x.fillStyle=P.S;x.beginPath();x.arc(px,py,2.4,0,7);x.fill()}
+    x.globalAlpha=1;
+    // inward tilt near the wires (exaggerated)
+    const ang=Math.min(.42,Math.max(.07,Math.atan(D.Rw/Math.max(S.R,1)*25)));
+    for(let k=0;k<n;k++){const cx=c0+(k+.5)*st,u=(cx-x0)/(x1-x0),a=amps(u),m=Math.min(1,Math.abs(a.p));if(m<.03)continue;
+      const L=(10+14*m)*Math.sign(a.p);arrow(x,cx-L/2,Yf(.1)+L*Math.sin(-ang)/2*Math.sign(a.p),L*Math.cos(ang),-Math.abs(L)*Math.sin(ang),P.S,m*.8,5);
+      arrow(x,cx-L/2,Yf(.9)-L*Math.sin(-ang)/2*Math.sign(a.p),L*Math.cos(ang),Math.abs(L)*Math.sin(ang),P.S,m*.8,5)}}
+  // wires
+  for(const y of[yT,yB]){const g=x.createLinearGradient(0,y-tw/2,0,y+tw/2);g.addColorStop(0,P.cuHi);g.addColorStop(.45,P.cu);g.addColorStop(1,P.cu);x.fillStyle=g;x.fillRect(x0-4,y-tw/2,x1-x0+4+tw/2,tw)}
+  x.fillStyle=P.cu;x.fillRect(x1-tw/2,yT,tw,gap*.18);x.fillRect(x1-tw/2,yB-gap*.18,tw,gap*.18);
+  // electrons
+  if(S.show.e){x.fillStyle=P.el;els.forEach((arr,w)=>{const y=w?yB:yT;for(const e of arr){x.beginPath();x.arc(X(e.u),y+e.j*tw*.5,1.7,0,7);x.fill()}})}
+  // resistor
+  const zy0=Yf(.18),zy1=Yf(.82),zz=10;x.strokeStyle=glow>.05?P.hot:P.ink;x.lineWidth=3;x.lineJoin='round';x.beginPath();x.moveTo(x1,zy0);
+  for(let k=1;k<zz;k++)x.lineTo(x1+(k%2?11:-11),zy0+(zy1-zy0)*k/zz);x.lineTo(x1,zy1);x.stroke();
+  // source
+  x.fillStyle=P.box;x.strokeStyle=P.ink;x.lineWidth=1.5;x.beginPath();x.roundRect(x0-60,yT-16,56,gap+32,8);x.fill();x.stroke();
+  const sc=x0-32,sy=(yT+yB)/2;x.strokeStyle=P.ink;x.lineWidth=2;x.beginPath();
+  if(S.mode==='ac'){for(let k=0;k<=24;k++){const xx=sc-14+k*28/24,yy=sy-10*Math.sin(k/24*2*Math.PI);k?x.lineTo(xx,yy):x.moveTo(xx,yy)}}
+  else if(S.mode==='dc'){x.moveTo(sc-12,sy-6);x.lineTo(sc+12,sy-6);x.moveTo(sc-6,sy+4);x.lineTo(sc+6,sy+4)}
+  else{x.moveTo(sc-14,sy+8);x.lineTo(sc-6,sy+8);x.lineTo(sc-6,sy-8);x.lineTo(sc+6,sy-8);x.lineTo(sc+6,sy+8);x.lineTo(sc+14,sy+8)}x.stroke();
+  const v0=local(0).v;x.fillStyle=P.ink;x.font='600 15px Inter,sans-serif';x.textAlign='center';
+  if(Math.abs(v0)>.05){x.fillText(v0>0?'+':'−',sc,yT+6);x.fillText(v0>0?'−':'+',sc,yB+4)}
+  x.font='500 13px Inter,sans-serif';x.fillStyle=P.mute;
+  x.fillText(S.mode==='ac'?`${S.V} V AC`:S.mode==='dc'?`${S.V} V DC`:`${S.V} V pulse`,x0-32,yB+38);
+  x.fillText('Load '+si(S.mode==='ac'?D.Pl:D.Pl*(pl.on?1:0),'W'),x1,yB+38);
+  x.textAlign='left';x.fillStyle=P.ink;x.fillText('Hot',x0+6,yT-tw/2-7);x.fillText('Neutral',x0+6,yB+tw/2+17);
+  // pulse front
+  if(S.mode==='pulse'){const tau=S.t%3.2;for(const[e,lab]of[[tau/1.6,'leading edge'],[(tau-.7)/1.6,'trailing edge']])if(e>0&&e<1){
+    const fx=X(e);x.setLineDash([4,5]);x.strokeStyle=P.mute;x.lineWidth=1;x.beginPath();x.moveTo(fx,Yf(-.62));x.lineTo(fx,Yf(1.55));x.stroke();x.setLineDash([]);
+    x.fillStyle=P.mute;x.textAlign='center';x.fillText(lab+' ≈ 0.66c',fx,Yf(-.68));x.textAlign='left'}}
+}
+
+function drawAxo(){
+  const[x,W,H]=fit($('side')),P=pal(),th=.72,ph=.42,ct=Math.cos(th),st=Math.sin(th),cp=Math.cos(ph),sp=Math.sin(ph);
+  const raw=(X,Y,Z)=>{const zr=-X*st+Z*ct;return[X*ct+Z*st,-(Y*cp-zr*sp)]};
+  let mnx=1e9,mxx=-1e9,mny=1e9,mxy=-1e9;
+  for(const X of[-6.4,5.8])for(const Y of[-2.2,2.4])for(const Z of[-1.4,1.4]){const r=raw(X,Y,Z);mnx=Math.min(mnx,r[0]);mxx=Math.max(mxx,r[0]);mny=Math.min(mny,r[1]);mxy=Math.max(mxy,r[1])}
+  const k=Math.min((W-30)/(mxx-mnx),(H-50)/(mxy-mny)),ox=(W-(mxx-mnx)*k)/2-mnx*k,oy=(H-(mxy-mny)*k)/2-mny*k+12;
+  const pr=(X,Y,Z)=>{const r=raw(X,Y,Z);return[ox+r[0]*k,oy+r[1]*k]};
+  const Xu=u=>-5+10*u;
+  const poly=(pts,col,al,off,w=1.5)=>{if(al<.03)return;x.globalAlpha=al;x.strokeStyle=col;x.lineWidth=w;x.setLineDash([5,6]);x.lineDashOffset=off;x.beginPath();
+    pts.forEach((q,i)=>{const p=pr(q[0],q[1],q[2]);i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1])});x.stroke();x.setLineDash([]);x.globalAlpha=1};
+  const NS=W<600?4:7,slices=Array.from({length:NS},(_,i)=>{const u=(i+.5)/NS;return{u,X:Xu(u),a:amps(u)}});
+  const eArc=(X,c)=>{const R=Math.hypot(1,c),g0=Math.atan2(1,-c),g1=Math.atan2(-1,-c),e=c>0?g1+2*Math.PI:g1,pts=[];
+    for(let i=0;i<=36;i++){const g=g0+(e-g0)*i/36;pts.push([X,R*Math.sin(g),c+R*Math.cos(g)])}return pts};
+  const ring=(X,yw,r,a0,a1,dir)=>{const pts=[];for(let i=0;i<=24;i++){const a=a0+(a1-a0)*i/24;pts.push([X,yw+r*Math.cos(a),r*Math.sin(a)])}return dir>0?pts:pts.reverse()};
+  const layer=front=>{for(const sl of slices){const{X,a}=sl;
+    if(S.show.E){const al=.15+.85*Math.min(1,Math.abs(a.aE));if(Math.abs(a.aE)>.02){
+      if(!front)poly([[X,1,0],[X,-1,0]],P.E,al,-phE);
+      for(const c of[.3,1,-.3,-1])if((c<0)===front)poly(eArc(X,c),P.E,al,-phE)}}
+    if(S.show.B&&Math.abs(a.aB)>.02){const al=.15+.85*Math.min(1,Math.abs(a.aB));
+      for(const r of[.32,.6]){
+        poly(front?ring(X,1,r,0,Math.PI,1):ring(X,1,r,Math.PI,2*Math.PI,1),P.B,al,-phB);
+        poly(front?ring(X,-1,r,0,Math.PI,-1):ring(X,-1,r,Math.PI,2*Math.PI,-1),P.B,al,-phB)}}}};
+  // load glow
+  const pl=amps(1),glow=heat(pl),lc=pr(5,0,0);
+  if(glow>.01){const g=x.createRadialGradient(lc[0],lc[1],3,lc[0],lc[1],k*1.3);g.addColorStop(0,P.hot+'cc');g.addColorStop(1,P.hot+'00');x.globalAlpha=glow;x.fillStyle=g;x.fillRect(lc[0]-k*1.5,lc[1]-k*1.5,k*3,k*3);x.globalAlpha=1}
+  // source box (faces toward viewer: -X, +Y, +Z)
+  const B0=[-6.3,-5.2],BY=[-1.45,1.45],BZ=[-.55,.55];
+  const face=(pts,fill)=>{x.beginPath();pts.forEach((q,i)=>{const p=pr(...q);i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1])});x.closePath();x.fillStyle=fill;x.fill();x.strokeStyle=P.ink;x.lineWidth=1.2;x.stroke()};
+  layer(false);
+  // wires
+  const tw=Math.max(5,k*.07*G[S.g].px/11);
+  for(const yw of[1,-1]){const a=pr(-5.2,yw,0),b=pr(5,yw,0);x.lineCap='round';x.strokeStyle=P.cu;x.lineWidth=tw;x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.stroke();
+    x.strokeStyle=P.cuHi;x.lineWidth=tw*.3;x.beginPath();x.moveTo(a[0],a[1]-tw*.22);x.lineTo(b[0],b[1]-tw*.22);x.stroke()}
+  for(const[y0,y1]of[[1,.7],[-1,-.7]]){const a=pr(5,y0,0),b=pr(5,y1,0);x.strokeStyle=P.cu;x.lineWidth=tw*.8;x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.stroke()}
+  x.lineCap='butt';
+  if(S.show.e){x.fillStyle=P.el;els.forEach((arr,w)=>{const yw=w?-1:1;for(const e of arr){const p=pr(Xu(e.u),yw,0);x.beginPath();x.arc(p[0],p[1]+e.j*tw*.4,1.6,0,7);x.fill()}})}
+  // resistor
+  x.strokeStyle=glow>.05?P.hot:P.ink;x.lineWidth=2.6;x.lineJoin='round';x.beginPath();
+  for(let i=0;i<=10;i++){const y=.7-1.4*i/10,dx=(i===0||i===10)?0:(i%2?.22:-.22),p=pr(5+dx,y,0);i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1])}x.stroke();
+  face([[B0[0],BY[0],BZ[0]],[B0[0],BY[1],BZ[0]],[B0[0],BY[1],BZ[1]],[B0[0],BY[0],BZ[1]]],P.bg);
+  face([[B0[0],BY[1],BZ[0]],[B0[1],BY[1],BZ[0]],[B0[1],BY[1],BZ[1]],[B0[0],BY[1],BZ[1]]],P.bg);
+  face([[B0[0],BY[0],BZ[1]],[B0[1],BY[0],BZ[1]],[B0[1],BY[1],BZ[1]],[B0[0],BY[1],BZ[1]]],P.box);
+  const sc=pr(-5.75,0,.55);x.strokeStyle=P.ink;x.lineWidth=2;x.beginPath();
+  if(S.mode==='ac'){for(let i=0;i<=24;i++){const xx=sc[0]-12+i,yy=sc[1]-9*Math.sin(i/24*2*Math.PI);i?x.lineTo(xx,yy):x.moveTo(xx,yy)}}
+  else if(S.mode==='dc'){x.moveTo(sc[0]-11,sc[1]-5);x.lineTo(sc[0]+11,sc[1]-5);x.moveTo(sc[0]-5,sc[1]+4);x.lineTo(sc[0]+5,sc[1]+4)}
+  else{x.moveTo(sc[0]-13,sc[1]+7);x.lineTo(sc[0]-5,sc[1]+7);x.lineTo(sc[0]-5,sc[1]-7);x.lineTo(sc[0]+5,sc[1]-7);x.lineTo(sc[0]+5,sc[1]+7);x.lineTo(sc[0]+13,sc[1]+7)}x.stroke();
+  layer(true);
+  // energy flow
+  if(S.show.S)for(const q of parts){const a=amps(q.u);let al=S.mode==='pulse'?(a.on?1:0):Math.min(1,Math.abs(a.p)*1.3);if(al<.02)continue;
+    let f=q.fy,z=q.z;const s=Math.max(ss(.84,1,q.u),ss(.16,0,q.u));
+    if(!q.out){f=.5+(f-.5)*(1-s*.75);z*=1-s*.8}else al*=Math.min(1,(1-q.u)/.12,q.u/.08);
+    const X=Xu(q.u),Y=1-2*f,dir=S.mode==='pulse'?1:Math.sign(a.p)||1,tl=.25+.35*Math.min(1,Math.abs(a.p)),p=pr(X,Y,z),t=pr(X-dir*tl,Y,z);
+    x.globalAlpha=al*.45;x.strokeStyle=P.S;x.lineWidth=2;x.beginPath();x.moveTo(t[0],t[1]);x.lineTo(p[0],p[1]);x.stroke();
+    x.globalAlpha=al;x.fillStyle=P.S;x.beginPath();x.arc(p[0],p[1],2.3,0,7);x.fill()}
+  x.globalAlpha=1;
+  // pulse fronts
+  if(S.mode==='pulse'){const tau=S.t%3.2;for(const[e,lab]of[[tau/1.6,'leading edge'],[(tau-.7)/1.6,'trailing edge']])if(e>0&&e<1){
+    const X=Xu(e),c=[[X,1.8,-1.2],[X,1.8,1.2],[X,-1.8,1.2],[X,-1.8,-1.2]].map(q=>pr(...q));x.setLineDash([4,5]);x.strokeStyle=P.mute;x.lineWidth=1;x.beginPath();
+    c.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();x.stroke();x.setLineDash([]);
+    const t=pr(X,2.05,-1.2);x.fillStyle=P.mute;x.font='500 13px Inter,sans-serif';x.textAlign='center';x.fillText(lab+' ≈ 0.66c',t[0],t[1])}}
+  // labels
+  x.font='500 13px Inter,sans-serif';x.fillStyle=P.ink;x.textAlign='left';
+  let p=pr(-4.6,1.3,0);x.fillText('Hot',p[0],p[1]);p=pr(-4.6,-1.25,0);x.fillText('Neutral',p[0],p[1]+14);
+  x.fillStyle=P.mute;x.textAlign='center';p=pr(-5.75,-1.45,.55);
+  x.fillText(S.mode==='ac'?`${S.V} V AC`:S.mode==='dc'?`${S.V} V DC`:`${S.V} V pulse`,p[0],p[1]+20);
+  p=pr(5,-1.5,0);x.fillText('Load '+si(S.mode==='ac'?D.Pl:D.Pl*(pl.on?1:0),'W'),p[0],p[1]+18);
+}
+function drawXS(){
+  const[x,W,H]=fit($('xs')),P=pal(),s=Math.min(W,H),cx=W/2,cy=H/2,a=s*.17,rw=s*.055,m=amps(.5);
+  x.lineWidth=1.6;x.setLineDash([6,7]);
+  if(S.show.E){x.strokeStyle=P.E;x.globalAlpha=.12+.88*Math.min(1,Math.abs(m.aE));x.lineDashOffset=-phE;
+    x.beginPath();x.moveTo(cx,cy-a);x.lineTo(cx,cy+a);x.stroke();
+    for(const c of[.45,-.45,1.2,-1.2,2.6,-2.6]){const ox=cx+c*a,r=a*Math.hypot(1,c),t0=Math.atan2(-a,-c*a),t1=Math.atan2(a,-c*a);
+      for(const ccw of[false,true]){x.beginPath();x.arc(ox,cy,r,t0,t1,ccw);x.stroke()}}}
+  if(S.show.B){x.strokeStyle=P.B;x.globalAlpha=.12+.88*Math.min(1,Math.abs(m.aB));x.lineDashOffset=-phB;
+    for(const e of[.5,.85,1.25,1.75]){const r=a/Math.sinh(e),d=a/Math.tanh(e);
+      x.beginPath();x.arc(cx,cy-d,r,0,2*Math.PI,false);x.stroke();
+      x.beginPath();x.arc(cx,cy+d,r,0,-2*Math.PI,true);x.stroke()}}
+  x.setLineDash([]);x.globalAlpha=1;
+  for(const[y,l]of[[cy-a,'Hot'],[cy+a,'Neutral']]){x.fillStyle=P.cu;x.beginPath();x.arc(cx,y,rw,0,7);x.fill();x.strokeStyle=P.cuHi;x.lineWidth=2;x.stroke();
+    x.fillStyle=P.ink;x.font='500 13px Inter,sans-serif';x.textAlign='left';x.fillText(l,cx+rw+8,y+(l==='Hot'?-rw:rw+12))}
+  if(S.show.S&&Math.abs(m.p)>.02){const r=5+11*Math.min(1,Math.abs(m.p));x.strokeStyle=x.fillStyle=P.S;x.lineWidth=2.4;x.fillStyle=P.bg;
+    x.beginPath();x.arc(cx,cy,r,0,7);x.fill();x.stroke();x.fillStyle=P.S;
+    if(m.p>0){const d=r*.6;x.beginPath();x.moveTo(cx-d,cy-d);x.lineTo(cx+d,cy+d);x.moveTo(cx+d,cy-d);x.lineTo(cx-d,cy+d);x.stroke()}
+    else{x.beginPath();x.arc(cx,cy,r*.32,0,7);x.fill()}
+    x.font='600 13px Inter,sans-serif';x.textAlign='left';x.fillText(m.p>0?'S → load':'S → source',cx+r+6,cy+4)}
+}
+function drawScope(){
+  const[x,W,H]=fit($('sc')),P=pal(),m=14,yc=H/2,ys=(H/2-m)/1.6;
+  x.strokeStyle=P.grid;x.lineWidth=1;for(const k of[-1,0,1]){x.beginPath();x.moveTo(m,yc-k*ys);x.lineTo(W-m,yc-k*ys);x.stroke()}
+  for(const[idx,col]of[[2,P.S],[0,P.E],[1,P.B]]){x.strokeStyle=col;x.lineWidth=idx===2?2.6:2;x.beginPath();
+    buf.forEach((b,k)=>{const xx=m+(W-2*m)*k/419,yy=yc-b[idx]*ys;k?x.lineTo(xx,yy):x.moveTo(xx,yy)});x.stroke()}
+  x.fillStyle=P.mute;x.font='12px Inter,sans-serif';x.textAlign='left';x.fillText('0',m+2,yc-4);
+}
+let last=performance.now();
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(S.run)step(dt);S.view==='axo'?drawAxo():drawSide();drawXS();drawScope();requestAnimationFrame(frame)}
+// wiring
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{S.view=b.dataset.view;document.querySelectorAll('[data-view]').forEach(o=>o.setAttribute('aria-pressed',o===b))}));
+document.querySelectorAll('.seg button[data-m]').forEach(b=>b.addEventListener('click',()=>{S.mode=b.dataset.m;S.t=0;buf.length=0;
+  document.querySelectorAll('.seg button[data-m]').forEach(o=>o.setAttribute('aria-pressed',o===b));sync()}));
+document.querySelectorAll('[data-v]').forEach(b=>b.addEventListener('click',()=>{S.V=+b.dataset.v;$('V').value=S.V;sync()}));
+$('V').addEventListener('input',e=>{S.V=+e.target.value;sync()});
+$('R').addEventListener('input',e=>{S.R=rFromS(+e.target.value);sync('R')});
+$('I').addEventListener('input',()=>sync('I'));
+$('P').addEventListener('input',e=>{S.phi=+e.target.value;sync()});
+$('Pw').addEventListener('change',e=>{const m=e.target.checked?80:15,P=$('P');P.min=-m;P.max=m;P.step=e.target.checked?1:0.5;S.phi=Math.max(-m,Math.min(m,S.phi));P.value=S.phi;sync()});
+$('g').addEventListener('change',e=>{S.g=+e.target.value;sync()});
+$('L').addEventListener('input',e=>{S.L=+e.target.value;sync()});
+$('sp').addEventListener('input',e=>{S.spd=+e.target.value;sync()});
+for(const[k,id]of[['E','tE'],['B','tB'],['S','tS'],['e','te']])$(id).addEventListener('change',e=>{S.show[k]=e.target.checked?1:0});
+$('play').addEventListener('click',()=>{S.run=!S.run;$('play').textContent=S.run?'Pause':'Play'});
+$('play').textContent=S.run?'Pause':'Play';
+if(reduce){for(let k=0;k<200;k++)step(.016)}
+sync();requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
