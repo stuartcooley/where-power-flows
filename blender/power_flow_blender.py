@@ -23,6 +23,8 @@ Command-line options (all optional, after the "--"):
    --volts 120          RMS volts for AC, volts for DC / pulse height
    --amps 12.5          load current in amps
    --phi 0              load phase angle in degrees (AC only; 0 = heater)
+   --pf 0.57 --lag      or give a power factor instead, with --lag (inductive) or --lead (capacitive)
+   --example "washing machine"   appliance name shown in the on-screen title
    --seconds 4          clip length
    --res 1280x720       render size
    --samples 24         Cycles samples per pixel
@@ -50,6 +52,10 @@ def parse_args():
         elif a == "--volts": CFG["volts"] = float(nxt); i += 1
         elif a == "--amps": CFG["amps"] = float(nxt); i += 1
         elif a == "--phi": CFG["phi"] = float(nxt); i += 1
+        elif a == "--pf": CFG["pf"] = float(nxt); i += 1
+        elif a == "--lag": CFG["pfsign"] = 1
+        elif a == "--lead": CFG["pfsign"] = -1
+        elif a == "--example": CFG["example"] = nxt; i += 1
         elif a == "--seconds": CFG["seconds"] = float(nxt); i += 1
         elif a == "--res": w, h = nxt.lower().split("x"); CFG["res"] = (int(w), int(h)); i += 1
         elif a == "--samples": CFG["samples"] = int(nxt); i += 1
@@ -59,6 +65,8 @@ def parse_args():
         i += 1
 
 parse_args()
+if CFG.get("pf") is not None:       # power factor given: convert to phase angle (+ lagging, - leading)
+    CFG["phi"] = CFG.get("pfsign", 1) * math.degrees(math.acos(max(0.0, min(1.0, CFG["pf"]))))
 MODE = CFG["mode"]
 AC_PERIOD = 2.0                  # seconds of animation per AC cycle (60 Hz slowed 120x)
 PULSE_PERIOD, PULSE_TRANSIT, PULSE_WIDTH = 3.2, 1.6, 0.7
@@ -304,16 +312,23 @@ def label(txt, loc, size=0.32):
     return ob
 
 PHI = CFG["phi"]
-if MODE == "AC" and PHI > 0:
-    TITLE = f"Inductive load: current lags voltage by {PHI:g} deg - energy flows back part of each cycle"
-elif MODE == "AC" and PHI < 0:
-    TITLE = f"Capacitive load: current leads voltage by {-PHI:g} deg - energy flows back part of each cycle"
+EX = f" ({CFG['example']})" if CFG.get("example") else ""
+PFV = math.cos(math.radians(PHI))
+if MODE == "AC" and PHI > 0.05:
+    TITLE = (f"Inductive load{EX}, PF {PFV:.2f} lagging: current lags voltage\n"
+             "Energy flows back to the source for part of each cycle")
+elif MODE == "AC" and PHI < -0.05:
+    TITLE = (f"Capacitive load{EX}, PF {PFV:.2f} leading: current leads voltage\n"
+             "Energy flows back to the source for part of each cycle")
+elif MODE == "AC":
+    TITLE = (f"Resistive load{EX}, PF 1.00: current and voltage in step\n"
+             "Energy flows outside the copper, always toward the load")
 else:
     TITLE = "Energy flows here, outside the copper"
 volts_txt = f"{CFG['volts']:.0f} V " + {"AC": "AC", "DC": "DC", "PULSE": "pulse"}[MODE]
 labels = [label("Hot", (L0 + 0.55, 0, ZH + 0.28)), label("Neutral", (L0 + 1.05, 0, ZN - 0.55)),
           label(volts_txt, (L0 - 0.9, 0, -2.25)), label("Load", (L1, 0, -1.6)),
-          label(TITLE, (0, 0, 2.35), 0.26)]
+          label(TITLE, (0, 0, 2.62), 0.24)]
 
 # ---------------------------------------------------------------- camera & lights
 target = link(bpy.data.objects.new("CamTarget", None))

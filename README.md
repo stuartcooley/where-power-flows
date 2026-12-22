@@ -15,7 +15,7 @@ An interactive animation showing how electrical energy actually travels in a hou
 - **Controls, kept within household limits:** voltage 0–240 V; load resistance 1 Ω–1 kΩ; current, linked to both by Ohm's law; wire gauge 14/12/10 AWG with a breaker check; run length; and load power factor from 0.45 leading (capacitive) to 0.30 lagging (inductive), the range measured on household equipment, with one-click presets for ten real appliances.
 - **Live readouts:** current, delivered power, power factor, reactive power, wire loss, electron drift speed, signal speed, field strengths, and how far S tilts into the wire.
 - **Cross-section view** of the field lines, and an oscilloscope trace of voltage, current and power.
-- **Ray-traced clips rendered in Blender:** resistive load (φ = 0°) and inductive load (φ = 45°, where energy briefly flows back to the source twice per cycle).
+- **Ray-traced clips rendered in Blender:** resistive (heater, PF 1.00), inductive (washing machine, PF 0.57 lagging) and capacitive (laptop charger, PF 0.47 leading). In the reactive cases, energy briefly flows back to the source twice per cycle.
 
 The app is a single self-contained `index.html` written in plain HTML, CSS and JavaScript. It has no build step and no libraries, and it runs offline. Only the fonts load from Google Fonts, falling back to system fonts without a connection.
 
@@ -36,11 +36,11 @@ The script works in Blender 4.2 or later (tested on 5.3), which is free from ble
 **From a terminal:**
 
 ```bash
-blender -b -P blender/power_flow_blender.py -- --mode AC --phi 15 --render --out /tmp/pf/frame_
+blender -b -P blender/power_flow_blender.py -- --pf 0.57 --lag --example "washing machine" --render --out /tmp/pf/frame_
 ffmpeg -framerate 24 -i /tmp/pf/frame_%04d.png -pix_fmt yuv420p power_flow.mp4
 ```
 
-Options: `--mode AC|DC|PULSE`, `--volts`, `--amps`, `--phi` (degrees, + lagging / − leading), `--seconds`, `--res 1280x720`, `--samples`, `--render`, `--out`, `--blend file.blend`.
+Options: `--mode AC|DC|PULSE`, `--volts`, `--amps`, `--phi` (degrees, + lagging / − leading) or `--pf 0.57 --lag` / `--pf 0.47 --lead`, `--example "washing machine"` (name shown in the title), `--seconds`, `--res 1280x720`, `--samples`, `--render`, `--out`, `--blend file.blend`.
 
 The included clips are 1280×720 at 24 fps (96 frames, two slowed AC cycles), rendered with Cycles at 12 samples plus denoising. They took about 15–17 seconds per frame on a 2-core CPU.
 
