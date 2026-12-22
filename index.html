@@ -41,6 +41,7 @@ h2{font:600 22px/1.2 "Space Grotesk",Inter,sans-serif;margin:0 0 12px}
 input[type=range]{width:100%;height:32px;accent-color:var(--acc)}
 select{font:16px Inter,sans-serif;min-height:40px;padding:4px 8px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink)}
 .pre{display:flex;gap:6px;flex-wrap:wrap}
+.btn[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
 .btn{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);font:500 14px Inter,sans-serif;cursor:pointer}
 .btn.main{background:var(--ink);color:var(--bg);border-color:var(--ink);min-height:44px;padding:0 20px}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
@@ -87,8 +88,10 @@ dd small{display:block;font:400 13px Inter,sans-serif;color:var(--mute)}
 <div class="pre"><button class="btn" data-v="12">12 V</button><button class="btn" data-v="48">48 V</button><button class="btn" data-v="120">120 V</button><button class="btn" data-v="240">240 V</button></div>
 <label class="ctl"><span class="row"><span id="rLab">Load resistance R</span><output id="oR"></output></span><input type="range" id="R" min="0" max="1000" step="1"><small>From 1 Ω (a near-short) to 1 kΩ (a small appliance on standby). A 1500 W heater on 120 V is about 9.6 Ω.</small></label>
 <label class="ctl"><span class="row"><span>Current I</span><output id="oI"></output></span><input type="range" id="I" min="0" max="40" step="0.1"><small>Ohm's law links all three. Drag current and the load resistance adjusts to match.</small></label>
-<label class="ctl"><span class="row"><span>Load phase angle φ</span><output id="oP"></output></span><input type="range" id="P" min="-15" max="15" step="0.5" value="0" list="Pticks"><datalist id="Pticks"><option value="-15"></option><option value="0"></option><option value="15"></option></datalist><small>Left of center is leading (capacitive), right is lagging (inductive, like motors), and 0° is a heater or bulb. ±15° covers power factor 0.966 to 1. Away from 0°, energy flows back toward the source for part of each cycle. Applies to AC only.</small></label>
-<label style="display:flex;gap:8px;align-items:center;font-size:14px;min-height:36px;cursor:pointer"><input type="checkbox" id="Pw" style="width:18px;height:18px;accent-color:var(--acc)"> Extend the range to ±80° (lightly loaded motors, capacitor banks)</label>
+<label class="ctl"><span class="row"><span>Load power factor</span><output id="oP"></output></span><input type="range" id="P" min="-0.55" max="0.7" step="0.01" value="0" list="Pticks" aria-label="Power factor: left leading, right lagging"><datalist id="Pticks"><option value="-0.55"></option><option value="0"></option><option value="0.7"></option></datalist><span style="position:relative;display:flex;justify-content:space-between;font-size:13px;color:var(--mute)"><span>0.45 leading</span><span style="position:absolute;left:44%;transform:translateX(-50%)">1.00</span><span>0.30 lagging</span></span><small>The range matches measured household loads. On the lagging side are motors: induction motors fall to 0.2–0.4 at light load. On the leading side are electronics: chargers and LED bulbs measure down to about 0.47. Away from 1.00, energy flows back toward the source for part of each cycle. Applies to AC only.</small></label>
+<div class="ctl"><span class="row" style="font-size:15px"><span>Measured appliances</span></span>
+<div class="pre" id="pfPre" style="margin-top:6px"></div>
+<small style="display:block;color:var(--mute);font-size:13px;line-height:1.35;margin-top:6px">Each preset sets the voltage, power factor and impedance to match the appliance's measured power. Values come from a <a href="https://sparklab.engr.uky.edu/sites/spark/files/2021_1001_ICRERA2021_ReactivePowerandPF_SEJ.pdf">University of Kentucky survey of U.S. appliances</a> (2021) and <a href="https://www.mdpi.com/2071-1050/15/1/158">Swinburne University tests of 56 appliances</a> (2022). Electronics' low power factor comes mostly from distorted, non-sinusoidal current; this app shows it as an equivalent phase shift. Utilities typically bill only large customers for power factor, usually below about 0.90.</small></div>
 <div class="two">
 <label class="ctl"><span class="row"><span>Wire gauge</span></span><select id="g"><option value="14">14 AWG (15 A)</option><option value="12" selected>12 AWG (20 A)</option><option value="10">10 AWG (30 A)</option></select></label>
 <label class="ctl"><span class="row"><span>Run length</span><output id="oL"></output></span><input type="range" id="L" min="1" max="50" step="1" value="15"></label>
@@ -173,7 +176,7 @@ function sync(src){
   $('vLab').textContent=ac?'Voltage (RMS)':S.mode==='pulse'?'Pulse height':'Voltage';
   $('rLab').textContent=ac&&S.phi!==0?'Load impedance |Z|':'Load resistance R';
   $('oV').textContent=S.V+' V';$('oR').textContent=si(S.R,'Ω');$('oI').textContent=D.I.toFixed(2)+' A';
-  $('oP').textContent=S.phi===0?'0° (PF 1.000)':`${Math.abs(S.phi)}° ${S.phi>0?'lagging':'leading'} (PF ${Math.cos(S.phi*Math.PI/180).toFixed(3)})`;$('oL').textContent=S.L+' m';$('oS').textContent=S.spd.toFixed(2)+'×';
+  {const pf=Math.cos(S.phi*Math.PI/180);$('oP').textContent=Math.abs(S.phi)<0.05?'1.00 (in step)':`${pf.toFixed(2)} ${S.phi>0?'lagging':'leading'} (${Math.abs(S.phi).toFixed(1)}°)`}$('oL').textContent=S.L+' m';$('oS').textContent=S.spd.toFixed(2)+'×';
   $('P').disabled=!ac;
   if(src!=='I')$('I').value=Math.min(40,D.I);
   if(src!=='R')$('R').value=sFromR(S.R);
@@ -384,8 +387,15 @@ document.querySelectorAll('[data-v]').forEach(b=>b.addEventListener('click',()=>
 $('V').addEventListener('input',e=>{S.V=+e.target.value;sync()});
 $('R').addEventListener('input',e=>{S.R=rFromS(+e.target.value);sync('R')});
 $('I').addEventListener('input',()=>sync('I'));
-$('P').addEventListener('input',e=>{S.phi=+e.target.value;sync()});
-$('Pw').addEventListener('change',e=>{const m=e.target.checked?80:15,P=$('P');P.min=-m;P.max=m;P.step=e.target.checked?1:0.5;S.phi=Math.max(-m,Math.min(m,S.phi));P.value=S.phi;sync()});
+const phiFromX=x=>Math.sign(x)*Math.acos(1-Math.abs(x))*180/Math.PI;
+$('P').addEventListener('input',e=>{S.phi=phiFromX(+e.target.value);document.querySelectorAll('[data-pf]').forEach(o=>o.setAttribute('aria-pressed','false'));sync()});
+const PRE=[['Kettle or heater',1,0,120,1500],['Vacuum',0.97,1,120,1200],['Microwave',0.90,1,120,1500],['Central A/C',0.91,1,240,2000],['Refrigerator',0.80,1,120,120],['Washing machine',0.57,1,120,520],['Pool pump',0.35,1,240,900],['LED TV',0.62,-1,120,100],['LED bulb',0.58,-1,120,9],['Laptop charger',0.47,-1,120,60]];
+$('pfPre').innerHTML=PRE.map((a,k)=>`<button class="btn" data-pf="${k}" aria-pressed="false" title="PF ${a[1].toFixed(2)}${a[2]>0?' lagging':a[2]<0?' leading':''}, ${a[4]} W at ${a[3]} V">${a[0]} <span style="color:var(--mute)">${a[1].toFixed(2)}${a[2]>0?' lag':a[2]<0?' lead':''}</span></button>`).join('');
+document.querySelectorAll('[data-pf]').forEach(b=>b.addEventListener('click',()=>{const a=PRE[+b.dataset.pf];
+  if(S.mode!=='ac')document.querySelector('[data-m=ac]').click();
+  S.V=a[3];$('V').value=S.V;S.phi=a[2]*Math.acos(a[1])*180/Math.PI;$('P').value=a[2]*(1-a[1]);
+  S.R=Math.min(1000,Math.max(1,S.V*S.V*a[1]/a[4]));
+  document.querySelectorAll('[data-pf]').forEach(o=>o.setAttribute('aria-pressed',o===b));sync()}));
 $('g').addEventListener('change',e=>{S.g=+e.target.value;sync()});
 $('L').addEventListener('input',e=>{S.L=+e.target.value;sync()});
 $('sp').addEventListener('input',e=>{S.spd=+e.target.value;sync()});

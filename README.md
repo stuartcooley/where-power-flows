@@ -12,7 +12,7 @@ An interactive animation showing how electrical energy actually travels in a hou
   - energy flow (amber) streaming through the space around the wires into the load,
   - electron drift inside the copper, greatly sped up.
 - **Modes:** DC, AC at 60 Hz (shown 120× slower), and Pulse (a field front travelling at about 0.66c, slowed about ten million times).
-- **Controls, kept within household limits:** voltage 0–240 V; load resistance 1 Ω–1 kΩ; current, linked to both by Ohm's law; wire gauge 14/12/10 AWG with a breaker check; run length; and load phase angle from −15° (leading, capacitive) to +15° (lagging, inductive), extendable to ±80°.
+- **Controls, kept within household limits:** voltage 0–240 V; load resistance 1 Ω–1 kΩ; current, linked to both by Ohm's law; wire gauge 14/12/10 AWG with a breaker check; run length; and load power factor from 0.45 leading (capacitive) to 0.30 lagging (inductive), the range measured on household equipment, with one-click presets for ten real appliances.
 - **Live readouts:** current, delivered power, power factor, reactive power, wire loss, electron drift speed, signal speed, field strengths, and how far S tilts into the wire.
 - **Cross-section view** of the field lines, and an oscilloscope trace of voltage, current and power.
 - **Ray-traced clips rendered in Blender:** resistive load (φ = 0°) and inductive load (φ = 45°, where energy briefly flows back to the source twice per cycle).
